@@ -4,11 +4,10 @@ import crypto from 'crypto';
 import serverless from 'serverless-http';
 
 const app = express();
-
 app.use(cors());
 app.use(express.json());
 
-// ============ IN-MEMORY DATABASE (Sync with Netlify) ============
+// ==================== IN-MEMORY DATABASE ====================
 let posts = [
   {
     id: 'demo-anon',
@@ -41,14 +40,12 @@ let users = [
 ];
 
 let contacts = [];
-let messages = [];
 
-// JWT_SECRET (sync with Netlify)
+// ==================== HELPERS ====================
+const generateId = () => crypto.randomBytes(8).toString('hex');
+const parseBody = (body) => { try { return JSON.parse(body); } catch { return null; } };
 const JWT_SECRET = 'drvx-super-secret-key-change-in-production';
 
-// ============ HELPERS ============
-const parseBody = (body) => { try { return JSON.parse(body); } catch { return null; } };
-const generateId = () => crypto.randomBytes(8).toString('hex');
 const verifyToken = (token) => {
   try {
     const parts = token.split('.');
@@ -59,32 +56,26 @@ const verifyToken = (token) => {
     return JSON.parse(Buffer.from(payloadB64, 'base64url').toString());
   } catch { return null; }
 };
+
 const getAnonSession = (headers) => headers['x-anon-session'] || headers['X-Anon-Session'];
 const verifyOwnership = (post, anonSession, currentUser) => {
   if (post.isAnonymous) return post.authorId === anonSession;
   return currentUser && currentUser.id === post.authorId;
 };
 
-// Auth middleware
 const authenticate = (req, res, next) => {
   const authHeader = req.headers.authorization;
   req.user = authHeader && authHeader.startsWith('Bearer ') ? verifyToken(authHeader.substring(7)) : null;
   next();
 };
 
-// ============ HEALTH ============
-app.get('/api/health', (req, res) => {
-  res.json({
-    success: true,
-    service: 'DRVX Local API',
-    version: '1.0.0',
-    endpoints: { blogs: '/api/blogs', auth: '/api/auth', contact: '/api/contact' },
-    timestamp: new Date().toISOString()
-  });
+// ==================== HEALTH ====================
+app.get('/health', (req, res) => {
+  res.json({ success: true, message: 'Backend çalışıyor' });
 });
 
-// ============ BLOGS CRUD ============
-app.get('/api/blogs', (req, res) => {
+// ==================== BLOGS CRUD ====================
+app.get('/blogs', (req, res) => {
   const { anon, session } = req.query;
   let filteredPosts = posts;
   if (anon === 'true' && session) filteredPosts = posts.filter(p => p.isAnonymous && p.authorId === session);
@@ -97,14 +88,14 @@ app.get('/api/blogs', (req, res) => {
   res.json({ success: true, count: result.length, data: result });
 });
 
-app.get('/api/blogs/:id', (req, res) => {
+app.get('/blogs/:id', (req, res) => {
   const post = posts.find(p => p.id === req.params.id);
   if (!post) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
   post.views = (post.views || 0) + 1;
   res.json({ success: true, data: post });
 });
 
-app.post('/api/blogs', (req, res) => {
+app.post('/blogs', (req, res) => {
   const blogData = req.body;
   if (!blogData.title || !blogData.content) return res.status(400).json({ success: false, error: 'Başlık ve içerik zorunludur' });
 
@@ -125,11 +116,10 @@ app.post('/api/blogs', (req, res) => {
   };
 
   posts.unshift(newPost);
-  console.log('📝 Yeni yazı:', newPost.id);
   res.status(201).json({ success: true, data: newPost });
 });
 
-app.put('/api/blogs/:id', authenticate, (req, res) => {
+app.put('/blogs/:id', authenticate, (req, res) => {
   const post = posts.find(p => p.id === req.params.id);
   if (!post) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
   const anonSession = getAnonSession(req.headers);
@@ -139,7 +129,7 @@ app.put('/api/blogs/:id', authenticate, (req, res) => {
   res.json({ success: true, data: post });
 });
 
-app.delete('/api/blogs/:id', authenticate, (req, res) => {
+app.delete('/blogs/:id', authenticate, (req, res) => {
   const postIndex = posts.findIndex(p => p.id === req.params.id);
   if (postIndex === -1) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
   const anonSession = getAnonSession(req.headers);
@@ -149,68 +139,15 @@ app.delete('/api/blogs/:id', authenticate, (req, res) => {
   res.json({ success: true, message: 'Yazı silindi' });
 });
 
-app.post('/api/blogs/:id/like', (req, res) => {
+app.post('/blogs/:id/like', (req, res) => {
   const post = posts.find(p => p.id === req.params.id);
   if (!post) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
   post.likes = (post.likes || 0) + 1;
   res.json({ success: true, likes: post.likes });
 });
 
-app.post('/api/blogs/:id/contribute', authenticate, (req, res) => {
-  const post = posts.find(p => p.id === req.params.id);
-  if (!post) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
-  const anonSession = getAnonSession(req.headers);
-  const contributorId = anonSession || (req.user ? req.user.id : generateId());
-  const contributorName = req.user?.name || 'Anonim Katkı';
-  const contribution = {
-    id: generateId(),
-    title: req.body.title,
-    content: req.body.content,
-    contributorId,
-    contributorName,
-    date: new Date().toISOString()
-  };
-  if (!post.contributions) post.contributions = [];
-  post.contributions.push(contribution);
-  console.log('🧬 Yeni katkı:', contribution.id, 'Post:', req.params.id);
-  res.json({ success: true, contribution, data: post });
-});
-
-app.put('/api/contributions/:contributionId', authenticate, (req, res) => {
-  const { contributionId } = req.params;
-  const post = posts.find(p => p.contributions && p.contributions.some(c => c.id === contributionId));
-  if (!post) return res.status(404).json({ success: false, error: 'Katkı bulunamadı' });
-  const contribution = post.contributions.find(c => c.id === contributionId);
-  const anonSession = getAnonSession(req.headers);
-  if (contribution.contributorId !== anonSession && (!req.user || contribution.contributorId !== req.user.id)) {
-    return res.status(403).json({ success: false, error: 'Düzenleme yetkiniz yok' });
-  }
-  Object.assign(contribution, req.body);
-  contribution.date = new Date().toISOString();
-  res.json({ success: true, contribution });
-});
-
-app.delete('/api/contributions/:contributionId', authenticate, (req, res) => {
-  const { contributionId } = req.params;
-  const post = posts.find(p => p.contributions && p.contributions.some(c => c.id === contributionId));
-  if (!post) return res.status(404).json({ success: false, error: 'Katkı bulunamadı' });
-  const contributionIndex = post.contributions.findIndex(c => c.id === contributionId);
-  const anonSession = getAnonSession(req.headers);
-  if (post.contributions[contributionIndex].contributorId !== anonSession && (!req.user || post.contributions[contributionIndex].contributorId !== req.user.id)) {
-    return res.status(403).json({ success: false, error: 'Silme yetkiniz yok' });
-  }
-  post.contributions.splice(contributionIndex, 1);
-  res.json({ success: true, message: 'Katkı silindi' });
-});
-
-app.get('/api/blogs/:id/contributions', (req, res) => {
-  const post = posts.find(p => p.id === req.params.id);
-  if (!post) return res.status(404).json({ success: false, error: 'Yazı bulunamadı' });
-  res.json({ success: true, contributions: post.contributions || [] });
-});
-
-// ============ AUTH ============
-app.post('/api/auth/login', (req, res) => {
+// ==================== AUTH ====================
+app.post('/auth/login', (req, res) => {
   const { email, password } = req.body;
   const user = users.find(u => u.email === email && crypto.createHash('sha256').update(password).digest('hex') === u.passwordHash);
   if (!user) return res.status(401).json({ success: false, error: 'Hatalı kimlik' });
@@ -222,15 +159,23 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ success: true, token, data: safeUser });
 });
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/auth/register', (req, res) => {
   res.status(201).json({ success: true, message: 'Kayıt başarılı (anonim odak)' });
 });
 
-// ============ CONTACT ============
-app.post('/api/contact', (req, res) => {
+// ==================== CONTACT ====================
+app.post('/contact', (req, res) => {
   contacts.push({ ...req.body, id: generateId(), createdAt: new Date().toISOString() });
   res.json({ success: true, message: 'Mesaj gönderildi' });
 });
 
-// ===== SERVERLESS EXPORT =====
-export default serverless(app);
+// ==================== LOCAL TEST ====================
+if (process.env.NODE_ENV === 'development') {
+  const PORT = 3001;
+  app.listen(PORT, () => {
+    console.log(`🚀 Backend running locally on http://localhost:${PORT}`);
+  });
+}
+
+// ==================== SERVERLESS EXPORT ====================
+export const handler = serverless(app);
