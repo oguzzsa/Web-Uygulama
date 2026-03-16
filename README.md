@@ -11,7 +11,8 @@ npm install
 npm run dev
 ```
 
-- Backend: http://localhost:3001
+- Backend (local): http://localhost:3001
+- Backend (Vercel): https://<proje-adı>.vercel.app/api
 - Frontend: http://localhost:5173
 - Demo login: oguz@example.com / admin123
 

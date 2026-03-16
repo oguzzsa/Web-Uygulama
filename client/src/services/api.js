@@ -33,7 +33,7 @@ const apiRequest = async (endpoint, options = {}) => {
 
     // HTML fallback detection
     if (!response.ok || text.includes('<!DOCTYPE') || text.includes('<html')) {
-      throw new Error(`Backend hatası ${response.status}: ${text.slice(0,100)}... Backend aktif mi? (localhost:3001)`);
+      throw new Error(`Backend hatası ${response.status}: ${text.slice(0,100)}... Backend aktif mi? `);
     }
 
     const data = JSON.parse(text);
