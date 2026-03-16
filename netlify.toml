@@ -1,0 +1,18 @@
+[build]
+  command = "cd client && npm run build"
+  publish = "client/dist"
+  functions = "netlify/functions"
+
+[dev]
+  command = "node server/index.cjs & cd client && npm run dev"
+  targetPort = 5173
+  port = 8888
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

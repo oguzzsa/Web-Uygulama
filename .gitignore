@@ -1,0 +1,35 @@
+# See https://git-scm.com/docs/gitignore
+
+# Dependencies
+node_modules/
+client/node_modules/
+
+# Production builds
+dist/
+client/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Runtime data
+.env.local
+.env.*.local
+
+# Deployment
+netlify/
+fix-server*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+.idea/
+
+# Client specific
+client/.env
+
+# Server data
+server/data.db
