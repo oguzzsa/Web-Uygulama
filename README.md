@@ -41,3 +41,10 @@ npm run dev
 ```
 
 **Clean, pro full-stack!** ✅
+
+## Ekran Görüntüleri
+
+![Proje Ekran Görüntüsü 1](screenshot/proje-ekrangörüntüleri1.png)
+![Proje Ekran Görüntüsü 2](screenshot/proje-ekrangörüntüleri2.png)
+![Proje Ekran Görüntüsü 3](screenshot/proje-ekrangörüntüleri3.png)
+![Proje Ekran Görüntüsü 4](screenshot/proje-ekrangörüntüleri4.png)
