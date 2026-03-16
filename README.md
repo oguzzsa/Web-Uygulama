@@ -44,7 +44,7 @@ npm run dev
 
 ## Ekran Görüntüleri
 
-![Proje Ekran Görüntüsü 1](screenshots/proje-ekrangörüntüleri1.png)
-![Proje Ekran Görüntüsü 2](screenshots/proje-ekrangörüntüleri2.png)
-![Proje Ekran Görüntüsü 3](screenshots/proje-ekrangörüntüleri3.png)
-![Proje Ekran Görüntüsü 4](screenshots/proje-ekrangörüntüleri4.png)
+![Proje Ekran Görüntüsü 1](Screenshots/proje-ekrangörüntüleri1.png)
+![Proje Ekran Görüntüsü 2](Screenshots/proje-ekrangörüntüleri2.png)
+![Proje Ekran Görüntüsü 3](Screenshots/proje-ekrangörüntüleri3.png)
+![Proje Ekran Görüntüsü 4](Screenshots/proje-ekrangörüntüleri4.png)
